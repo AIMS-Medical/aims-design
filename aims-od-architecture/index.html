@@ -133,16 +133,16 @@ body{font-family:var(--sans);color:var(--ink);}
 /* ── LEFT: health center ─────────────────────────────────── */
 .zone.left{justify-content:flex-start;gap:22px;}
 .hc-card{
-  display:flex;align-items:center;gap:22px;
-  padding:24px 26px;
+  display:flex;align-items:center;gap:30px;
+  padding:38px 36px;
 }
-.hc-card .ic{flex:none;width:118px;height:118px;}
+.hc-card .ic{flex:none;width:168px;height:168px;}
 .hc-card .meta .lab{
-  font-family:var(--serif);font-size:30px;font-weight:600;
+  font-family:var(--serif);font-size:40px;font-weight:600;
   letter-spacing:-.01em;color:var(--ink);line-height:1.04;
 }
 .hc-card .meta .note{
-  font-size:16px;color:var(--stone);margin-top:7px;max-width:230px;line-height:1.35;
+  font-size:20px;color:var(--stone);margin-top:10px;max-width:320px;line-height:1.4;
 }
 
 .downflow{
@@ -159,14 +159,14 @@ body{font-family:var(--sans);color:var(--ink);}
 }
 
 .rv-card{
-  padding:22px 24px 24px;flex:1;
-  display:flex;flex-direction:column;gap:18px;
+  padding:16px 20px 18px;flex:none;
+  display:flex;flex-direction:column;gap:11px;
 }
 .rv-head{
-  font-family:var(--serif);font-size:25px;font-weight:600;color:var(--ink);
+  font-family:var(--serif);font-size:19px;font-weight:600;color:var(--ink);
 }
-.rv-body{display:flex;align-items:center;gap:22px;}
-.rv-body .screen{flex:none;width:200px;height:144px;}
+.rv-body{display:flex;align-items:center;gap:16px;}
+.rv-body .screen{flex:none;width:150px;height:108px;}
 .rv-status{display:flex;flex-direction:column;gap:16px;}
 .statchip{
   display:flex;align-items:center;gap:11px;white-space:nowrap;
@@ -380,20 +380,20 @@ body{font-family:var(--sans);color:var(--ink);}
 .server.lit-fig{transform:scale(1.06);filter:drop-shadow(0 0 12px rgba(0,128,240,.5));}
 
 .result{
-  flex:1;min-width:148px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;
+  flex:1;min-width:118px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   transition:opacity .3s;
 }
 .result.idle{opacity:.6;}
 .result .rbadge{
-  width:88px;height:88px;border-radius:50%;
+  width:66px;height:66px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
   background:var(--panel-2);border:2.5px solid var(--rule);
   transition:background .3s,border-color .3s;
 }
-.result .ricon{width:44px;height:44px;}
-.result .rword{font-family:var(--serif);font-size:33px;font-weight:600;line-height:1;color:var(--stone);}
-.result .rsub{font-family:var(--sans);font-size:14.5px;color:var(--pebble);text-align:center;max-width:172px;line-height:1.3;}
+.result .ricon{width:34px;height:34px;}
+.result .rword{font-family:var(--serif);font-size:26px;font-weight:600;line-height:1;color:var(--stone);}
+.result .rsub{font-family:var(--sans);font-size:13px;color:var(--pebble);text-align:center;max-width:150px;line-height:1.3;}
 .result.r-si  .rbadge{background:var(--no-tint);border-color:#eeae9f;}
 .result.r-si  .rword{color:var(--no);}
 .result.r-no  .rbadge{background:var(--ok-tint);border-color:#a6d8bf;}
@@ -431,23 +431,25 @@ body{font-family:var(--sans);color:var(--ink);}
 /* drawn round-trip connectors (the full marked path) */
 #pathLayer{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:6;pointer-events:none;}
 #pathLayer .conn{
-  fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
-  stroke-dasharray:1 11;opacity:.32;
+  fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:0.1 13;opacity:.5;
 }
 #pathLayer .conn.req{stroke:var(--blue);}
 #pathLayer .conn.res{stroke:var(--purple);}
+#pathLayer .conn.flow{opacity:.92;animation:dashflow .6s linear infinite;}
+@keyframes dashflow{to{stroke-dashoffset:-13.1;}}
 
 /* result echoed on the monitor screen itself */
-.monitorwrap{position:relative;flex:none;width:200px;height:144px;}
+.monitorwrap{position:relative;flex:none;width:150px;height:108px;}
 .monitorwrap > svg{display:block;}
 .monverdict{
-  position:absolute;left:6px;top:6px;width:188px;height:114px;border-radius:7px;
-  display:flex;align-items:center;justify-content:center;gap:9px;
+  position:absolute;left:4px;top:4px;width:142px;height:84px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;gap:7px;
   opacity:0;transition:opacity .35s;background:rgba(255,255,255,.9);
 }
 .monverdict.on{opacity:1;}
-.monverdict .mvicon{width:30px;height:30px;}
-.monverdict .mvword{font-family:var(--serif);font-size:36px;font-weight:600;line-height:1;}
+.monverdict .mvicon{width:24px;height:24px;}
+.monverdict .mvword{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1;}
 .monverdict.r-si{background:rgba(251,230,225,.93);}
 .monverdict.r-si .mvword{color:var(--no);}
 .monverdict.r-no{background:rgba(224,243,234,.93);}
@@ -743,6 +745,7 @@ body{font-family:var(--sans);color:var(--ink);}
     set('cnResB','M'+pt(rsL)+' L'+pt(c));                                          // resposta → centre
     set('cnMon','M'+pt(c)+' L'+pt(m));                                             // centre → visualització
   }
+  function flow(id,on){var e=document.getElementById(id);if(e)e.classList.toggle('flow',on);}
 
   var ICON={
     si:'<path d="M6 6 L18 18 M18 6 L6 18" stroke="#d9543f" stroke-width="3.4" stroke-linecap="round"/>',
@@ -786,14 +789,16 @@ body{font-family:var(--sans);color:var(--ink);}
     setPhase('request');
     var sh=shieldPt();
     var rqL=edge(reqLine,'l'),rqR=edge(reqLine,'r');
-    // 1. centre → entra a la línia de petició
-    await move(rqL,560);
+    // 1. surt del CENTRE i va a la línia de petició (la connexió des del centre s'anima)
+    flow('cnReqA',true);await move(rqL,560);flow('cnReqA',false);
     // 2. recorre TOTA la línia de petició (la línia s'anima mentre passa)
     reqLine.classList.add('hot');
     await move(rqR,1100);
     // 3. continua fins a la columna del servidor i baixa a l'escut de predicció (ortogonal)
+    flow('cnReqB',true);
     await move({x:sh.x,y:rqR.y},380);
     await move(sh,560);
+    flow('cnReqB',false);
     reqLine.classList.remove('hot');
     server.parentElement.classList.add('lit-fig');
     // es queda a la figura de predicció, completant els 3 passos
@@ -809,14 +814,17 @@ body{font-family:var(--sans);color:var(--ink);}
     var rsR=edge(resLine,'r'),rsL=edge(resLine,'l');
     // 4. surt de l'escut cap a l'altura de la línia de resposta i hi entra (ortogonal)
     resLine.classList.add('hot');
+    flow('cnResA',true);
     await move({x:sh.x,y:rsR.y},380);
     await move(rsR,360);
+    flow('cnResA',false);
     // 5. recorre TOTA la línia de resposta de tornada (la línia s'anima mentre passa)
     await move(rsL,1100);
     resLine.classList.remove('hot');
-    await move(ctr(centre),650);
+    // 6. torna a ENTRAR al CENTRE i passa a la visualització (connexions animades)
+    flow('cnResB',true);await move(ctr(centre),650);flow('cnResB',false);
     clearSteps();
-    await move(ctr(monitor),620);
+    flow('cnMon',true);await move(ctr(monitor),620);flow('cnMon',false);
     showResult(o);
     setPhase('result');
     packet.classList.remove('show');
