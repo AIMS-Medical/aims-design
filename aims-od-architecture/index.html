@@ -675,7 +675,8 @@ body{font-family:var(--sans);color:var(--ink);}
     place(ctr(db));
     await wait(70);packet.classList.add('show');
     var svm=ctr(server);
-    await move({x:svm.x,y:svm.y-20},900);
+    await move(ctr(modelArrow),650);        // puja a través de la fletxa MODEL…
+    await move({x:svm.x,y:svm.y-20},700);    // …fins al símbol de predicció
     server.parentElement.classList.add('lit-fig');
     await wait(720);
     server.parentElement.classList.remove('lit-fig');
@@ -689,12 +690,17 @@ body{font-family:var(--sans);color:var(--ink);}
     place(ctr(centre));
     await wait(70);packet.classList.add('show');
     phaseLbl.textContent='Enviant petició → predicció…';
-    await move(edge(reqLine,'l'),620);
-    reqLine.classList.add('hot');
-    await move(edge(reqLine,'r'),1000);
-    reqLine.classList.remove('hot');
     var sv=ctr(server);
-    await move({x:sv.x,y:sv.y-20},600);
+    // 1. centre → entra a la línia de petició
+    var rqL=edge(reqLine,'l'),rqR=edge(reqLine,'r');
+    await move(rqL,560);
+    // 2. recorre la línia de petició fins a la punta de la fletxa
+    reqLine.classList.add('hot');
+    await move(rqR,1000);
+    // 3. surt de la fletxa cap a la columna del servidor i baixa al símbol (camí ortogonal)
+    await move({x:sv.x,y:rqR.y},420);
+    reqLine.classList.remove('hot');
+    await move({x:sv.x,y:sv.y-20},520);
     server.parentElement.classList.add('lit-fig');
     // es queda a la figura de predicció, completant els 3 passos
     phaseLbl.textContent='Predicció al Consorci…';
@@ -704,11 +710,15 @@ body{font-family:var(--sans);color:var(--ink);}
     await wait(380);
     packet.classList.remove('proc');
     server.parentElement.classList.remove('lit-fig');
-    // tornada: predicció → centre de salut → visualització
+    // tornada: símbol de predicció → línia de resposta → centre → visualització
     packet.className='packet res show';
+    var rsR=edge(resLine,'r'),rsL=edge(resLine,'l');
+    // 4. surt del símbol fins a l'altura de la línia de resposta, després hi entra (ortogonal)
+    await move({x:sv.x,y:rsR.y},420);
     resLine.classList.add('hot');
-    await move(edge(resLine,'r'),600);
-    await move(edge(resLine,'l'),1000);
+    await move(rsR,420);
+    // 5. recorre la línia de resposta de tornada
+    await move(rsL,1000);
     resLine.classList.remove('hot');
     phaseLbl.textContent='Retornant al centre…';
     await move(ctr(centre),650);
