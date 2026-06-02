@@ -22,11 +22,11 @@ the viewport.
 
 On load the sequence runs and loops:
 
-1. **Model deploy** — a navy *"Model ML"* token rises from the Training database
-   into the Prediction server.
-2. **Consultation** — a blue packet leaves the centre, rides the request lane into
-   Prediction, and **parks on the (glowing) server** while the three steps light up
-   in turn. The consultation never enters the Training area.
+1. **Model deploy** — a navy *"Model ML"* token rises from the Training database,
+   through the MODEL arrow, into the **prediction shield**.
+2. **Consultation** — a blue packet leaves the centre, rides the full request lane
+   into Prediction, and **parks on the (glowing) prediction shield** while the three
+   steps light up in turn. The consultation never enters the Training area.
 3. **Return** — once the risk is computed, the packet returns along the purple
    response lane to the centre and drops onto the visualization, revealing the
    result: **No** (sense risc), **Sí** (pacient en risc) or **Unknown** (dades
@@ -37,7 +37,10 @@ On load the sequence runs and loops:
 - **Drawn round-trip path** — faint dotted connectors fill the gaps between the
   bold request/response lines (centre→request, request→server, server→response,
   response→centre→monitor), so the packet's whole journey reads as one marked path.
-- **Comet trail** — the moving packet leaves a short fading trail in its lane colour.
+- **Animated flow lines** — while the packet rides a lane, the line's dots flow in
+  the direction of travel, so the line itself animates as the packet passes along its
+  full length. The packet and the deployed model both target the **prediction shield**
+  (the purple lock at the base of the server icon).
 - **Result on the monitor** — the Sí / No / Unknown verdict is echoed directly on the
   visualization monitor screen, in addition to the side badge.
 - **Phase stepper** — the top-right pill shows a 5-step indicator

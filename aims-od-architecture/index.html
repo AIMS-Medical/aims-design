@@ -204,10 +204,11 @@ body{font-family:var(--sans);color:var(--ink);}
 .jsonchip b{color:var(--ink);}
 .flowline{display:flex;align-items:center;height:18px;}
 .flowline .track{
-  flex:1;height:0;
+  flex:1;height:5px;
+  background-repeat:repeat-x;background-position:0 center;background-size:13px 5px;
 }
-.flowline.right .track{border-top:5px dotted var(--blue);}
-.flowline.left  .track{border-top:5px dotted var(--purple);}
+.flowline.right .track{background-image:radial-gradient(circle at center, var(--blue) 0 2px, transparent 2.4px);}
+.flowline.left  .track{background-image:radial-gradient(circle at center, var(--purple) 0 2px, transparent 2.4px);}
 .flowline .arw{width:0;height:0;flex:none;}
 .flowline.right .arw{
   border-top:11px solid transparent;border-bottom:11px solid transparent;
@@ -358,11 +359,15 @@ body{font-family:var(--sans);color:var(--ink);}
   50%{box-shadow:0 0 0 13px rgba(0,128,240,.05),0 0 36px 10px rgba(0,128,240,.5);}
 }
 
-.flowline .track,.flowline .arw{transition:border-color .25s,filter .25s;}
-.flowline.hot.right .track{border-top-color:#1f8ef5;filter:drop-shadow(0 0 6px rgba(0,128,240,.55));}
+.flowline .arw{transition:border-color .25s,filter .25s;}
+/* the line itself animates while the packet rides it (dots flow in the travel direction) */
+@keyframes flowRight{from{background-position-x:0;}to{background-position-x:13px;}}
+@keyframes flowLeft {from{background-position-x:0;}to{background-position-x:-13px;}}
+.flowline.hot .track{filter:drop-shadow(0 0 6px rgba(0,128,240,.55));}
+.flowline.hot.right .track{animation:flowRight .5s linear infinite;}
+.flowline.hot.left  .track{animation:flowLeft  .5s linear infinite;filter:drop-shadow(0 0 6px rgba(162,79,214,.55));}
 .flowline.hot.right .arw{border-left-color:#0080f0;filter:drop-shadow(0 0 6px rgba(0,128,240,.55));}
-.flowline.hot.left .track{border-top-color:#b06ce0;filter:drop-shadow(0 0 6px rgba(162,79,214,.55));}
-.flowline.hot.left .arw{border-right-color:#a24fd6;filter:drop-shadow(0 0 6px rgba(162,79,214,.55));}
+.flowline.hot.left  .arw{border-right-color:#a24fd6;filter:drop-shadow(0 0 6px rgba(162,79,214,.55));}
 
 .step{transition:background .25s;border-radius:12px;}
 .step.lit{background:linear-gradient(90deg,rgba(122,80,200,.10),rgba(122,80,200,0));}
@@ -431,14 +436,6 @@ body{font-family:var(--sans);color:var(--ink);}
 }
 #pathLayer .conn.req{stroke:var(--blue);}
 #pathLayer .conn.res{stroke:var(--purple);}
-
-/* comet trail behind the travelling packet */
-.trail{
-  position:absolute;left:0;top:0;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;
-  border-radius:50%;z-index:7;pointer-events:none;opacity:.5;
-  transition:opacity .6s ease;
-}
-.trail.fade{opacity:0;}
 
 /* result echoed on the monitor screen itself */
 .monitorwrap{position:relative;flex:none;width:200px;height:144px;}
@@ -725,40 +722,26 @@ body{font-family:var(--sans);color:var(--ink);}
   function edge(el,side){var s=slide.getBoundingClientRect(),r=el.getBoundingClientRect(),sc=s.width/1920;
     var x=side==='l'?r.left:r.right;return {x:(x-s.left)/sc,y:(r.top+r.height/2-s.top)/sc};}
   function place(p){packet.style.transition='none';packet.style.transform='translate('+p.x+'px,'+p.y+'px)';void packet.offsetWidth;}
-  function move(p,dur){trailing=true;packet.style.transition='transform '+dur+'ms cubic-bezier(.45,.05,.55,.95)';
-    packet.style.transform='translate('+p.x+'px,'+p.y+'px)';
-    return new Promise(function(r){setTimeout(function(){trailing=false;r();},dur);});}
+  function move(p,dur){packet.style.transition='transform '+dur+'ms cubic-bezier(.45,.05,.55,.95)';
+    packet.style.transform='translate('+p.x+'px,'+p.y+'px)';return new Promise(function(r){setTimeout(r,dur);});}
   function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
 
-  // ── comet trail ──────────────────────────────────────────
-  var trailing=false;
-  function trailColor(){return packet.classList.contains('req')?'#0080f0':packet.classList.contains('res')?'#a24fd6':'#27345a';}
-  function spawnTrail(){
-    var s=slide.getBoundingClientRect(),r=packet.getBoundingClientRect(),sc=s.width/1920;
-    var x=(r.left+r.width/2-s.left)/sc,y=(r.top+r.height/2-s.top)/sc;
-    var d=document.createElement('div');d.className='trail';d.style.background=trailColor();
-    d.style.transform='translate('+x+'px,'+y+'px)';slide.appendChild(d);
-    requestAnimationFrame(function(){d.classList.add('fade');});
-    setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},640);
-  }
-  var trailFrame=0;
-  (function trailLoop(){
-    if(trailing&&packet.classList.contains('show')&&(trailFrame++%2===0))spawnTrail();
-    requestAnimationFrame(trailLoop);
-  })();
+  // centre of the prediction SHIELD (lower, purple lock part of the server icon)
+  function shieldPt(){var s=slide.getBoundingClientRect(),r=server.getBoundingClientRect(),sc=s.width/1920;
+    return {x:(r.left+r.width*0.5-s.left)/sc,y:(r.top+r.height*0.80-s.top)/sc};}
 
   // ── drawn round-trip connectors (the full marked path) ───
   function pt(p){return p.x.toFixed(1)+' '+p.y.toFixed(1);}
   function drawConnectors(){
-    var c=ctr(centre),m=ctr(monitor),sv=ctr(server);
+    var c=ctr(centre),m=ctr(monitor),sh=shieldPt();
     var rqL=edge(reqLine,'l'),rqR=edge(reqLine,'r'),rsR=edge(resLine,'r'),rsL=edge(resLine,'l');
-    var svx=sv.x.toFixed(1),syTop=(sv.y-20).toFixed(1);
+    var sx=sh.x.toFixed(1),sy=sh.y.toFixed(1);
     function set(id,d){var el=document.getElementById(id);if(el)el.setAttribute('d',d);}
-    set('cnReqA','M'+pt(c)+' L'+pt(rqL));                                              // centre → línia de petició
-    set('cnReqB','M'+pt(rqR)+' L'+svx+' '+rqR.y.toFixed(1)+' L'+svx+' '+syTop);        // petició → servidor
-    set('cnResA','M'+svx+' '+syTop+' L'+svx+' '+rsR.y.toFixed(1)+' L'+pt(rsR));        // servidor → línia de resposta
-    set('cnResB','M'+pt(rsL)+' L'+pt(c));                                              // resposta → centre
-    set('cnMon','M'+pt(c)+' L'+pt(m));                                                 // centre → visualització
+    set('cnReqA','M'+pt(c)+' L'+pt(rqL));                                          // centre → línia de petició
+    set('cnReqB','M'+pt(rqR)+' L'+sx+' '+rqR.y.toFixed(1)+' L'+sx+' '+sy);          // petició → escut
+    set('cnResA','M'+sx+' '+sy+' L'+sx+' '+rsR.y.toFixed(1)+' L'+pt(rsR));          // escut → línia de resposta
+    set('cnResB','M'+pt(rsL)+' L'+pt(c));                                          // resposta → centre
+    set('cnMon','M'+pt(c)+' L'+pt(m));                                             // centre → visualització
   }
 
   var ICON={
@@ -786,9 +769,8 @@ body{font-family:var(--sans);color:var(--ink);}
     packet.className='packet model';
     place(ctr(db));
     await wait(70);packet.classList.add('show');
-    var svm=ctr(server);
     await move(ctr(modelArrow),650);        // puja a través de la fletxa MODEL…
-    await move({x:svm.x,y:svm.y-20},700);    // …fins al símbol de predicció
+    await move(shieldPt(),700);              // …fins a l'escut de predicció
     server.parentElement.classList.add('lit-fig');
     await wait(720);
     server.parentElement.classList.remove('lit-fig');
@@ -802,17 +784,17 @@ body{font-family:var(--sans);color:var(--ink);}
     place(ctr(centre));
     await wait(70);packet.classList.add('show');
     setPhase('request');
-    var sv=ctr(server);
-    // 1. centre → entra a la línia de petició
+    var sh=shieldPt();
     var rqL=edge(reqLine,'l'),rqR=edge(reqLine,'r');
+    // 1. centre → entra a la línia de petició
     await move(rqL,560);
-    // 2. recorre la línia de petició fins a la punta de la fletxa
+    // 2. recorre TOTA la línia de petició (la línia s'anima mentre passa)
     reqLine.classList.add('hot');
-    await move(rqR,1000);
-    // 3. surt de la fletxa cap a la columna del servidor i baixa al símbol (camí ortogonal)
-    await move({x:sv.x,y:rqR.y},420);
+    await move(rqR,1100);
+    // 3. continua fins a la columna del servidor i baixa a l'escut de predicció (ortogonal)
+    await move({x:sh.x,y:rqR.y},380);
+    await move(sh,560);
     reqLine.classList.remove('hot');
-    await move({x:sv.x,y:sv.y-20},520);
     server.parentElement.classList.add('lit-fig');
     // es queda a la figura de predicció, completant els 3 passos
     setPhase('predict');
@@ -825,12 +807,12 @@ body{font-family:var(--sans);color:var(--ink);}
     packet.className='packet res show';
     setPhase('response');
     var rsR=edge(resLine,'r'),rsL=edge(resLine,'l');
-    // 4. surt del símbol fins a l'altura de la línia de resposta, després hi entra (ortogonal)
-    await move({x:sv.x,y:rsR.y},420);
+    // 4. surt de l'escut cap a l'altura de la línia de resposta i hi entra (ortogonal)
     resLine.classList.add('hot');
-    await move(rsR,420);
-    // 5. recorre la línia de resposta de tornada
-    await move(rsL,1000);
+    await move({x:sh.x,y:rsR.y},380);
+    await move(rsR,360);
+    // 5. recorre TOTA la línia de resposta de tornada (la línia s'anima mentre passa)
+    await move(rsL,1100);
     resLine.classList.remove('hot');
     await move(ctr(centre),650);
     clearSteps();
