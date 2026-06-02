@@ -411,6 +411,52 @@ body{font-family:var(--sans);color:var(--ink);}
   display:flex;align-items:center;justify-content:center;transition:.18s;
 }
 .actrl .ab:hover{background:var(--blue);color:#fff;}
+
+/* phase stepper — replaces the single status label */
+.stepper{display:flex;align-items:center;gap:10px;}
+.stepper .ph{
+  font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--pebble);white-space:nowrap;
+  transition:color .25s,transform .25s;
+}
+.stepper .ph.done{color:var(--stone);}
+.stepper .ph.active{color:var(--blue-ink);transform:scale(1.08);}
+.stepper .sep{color:var(--rule);font-size:13px;line-height:1;}
+
+/* drawn round-trip connectors (the full marked path) */
+#pathLayer{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:6;pointer-events:none;}
+#pathLayer .conn{
+  fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:1 11;opacity:.32;
+}
+#pathLayer .conn.req{stroke:var(--blue);}
+#pathLayer .conn.res{stroke:var(--purple);}
+
+/* comet trail behind the travelling packet */
+.trail{
+  position:absolute;left:0;top:0;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;
+  border-radius:50%;z-index:7;pointer-events:none;opacity:.5;
+  transition:opacity .6s ease;
+}
+.trail.fade{opacity:0;}
+
+/* result echoed on the monitor screen itself */
+.monitorwrap{position:relative;flex:none;width:200px;height:144px;}
+.monitorwrap > svg{display:block;}
+.monverdict{
+  position:absolute;left:6px;top:6px;width:188px;height:114px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  opacity:0;transition:opacity .35s;background:rgba(255,255,255,.9);
+}
+.monverdict.on{opacity:1;}
+.monverdict .mvicon{width:30px;height:30px;}
+.monverdict .mvword{font-family:var(--serif);font-size:36px;font-weight:600;line-height:1;}
+.monverdict.r-si{background:rgba(251,230,225,.93);}
+.monverdict.r-si .mvword{color:var(--no);}
+.monverdict.r-no{background:rgba(224,243,234,.93);}
+.monverdict.r-no .mvword{color:var(--ok);}
+.monverdict.r-unk{background:rgba(231,234,243,.93);}
+.monverdict.r-unk .mvword{color:var(--stone);}
 </style>
 </head>
 <body>
@@ -427,7 +473,13 @@ body{font-family:var(--sans);color:var(--ink);}
       </div>
       <div class="actrl">
         <button id="ppBtn" class="ab" aria-label="Pausa">&#10074;&#10074;</button>
-        <span class="aclbl" id="phaseLbl">Consulta en curs</span>
+        <div class="stepper" id="stepper">
+          <span class="ph" data-ph="deploy">Desplegament</span><span class="sep">&rsaquo;</span>
+          <span class="ph" data-ph="request">Petició</span><span class="sep">&rsaquo;</span>
+          <span class="ph" data-ph="predict">Predicció</span><span class="sep">&rsaquo;</span>
+          <span class="ph" data-ph="response">Resposta</span><span class="sep">&rsaquo;</span>
+          <span class="ph" data-ph="result">Resultat</span>
+        </div>
         <button id="rpBtn" class="ab" aria-label="Reinicia">&#8635;</button>
       </div>
     </header>
@@ -469,6 +521,7 @@ body{font-family:var(--sans);color:var(--ink);}
         <div class="card rv-card">
           <div class="rv-head">Visualització del risc</div>
           <div class="rv-body">
+            <div class="monitorwrap">
             <svg class="screen" id="anchorMonitor" viewBox="0 0 208 150" fill="none">
               <rect x="6" y="6" width="196" height="120" rx="9" fill="#ffffff" stroke="#27345a" stroke-width="3"/>
               <rect x="6" y="6" width="196" height="22" rx="9" fill="#eef2fb"/>
@@ -488,6 +541,8 @@ body{font-family:var(--sans);color:var(--ink);}
               <path d="M82 126 h44 l9 18 h-62z" fill="#e7eaf3" stroke="#27345a" stroke-width="2.4" stroke-linejoin="round"/>
               <rect x="66" y="142" width="76" height="6" rx="3" fill="#27345a"/>
             </svg>
+              <div class="monverdict" id="monverdict"></div>
+            </div>
             <div class="result idle" id="result">
               <div class="rbadge"><svg class="ricon" viewBox="0 0 24 24" fill="none"></svg></div>
               <div class="rword">&mdash;</div>
@@ -607,6 +662,15 @@ body{font-family:var(--sans);color:var(--ink);}
 
     </div>
 
+    <!-- Drawn round-trip path (connectors for the gaps between the marked lines) -->
+    <svg id="pathLayer" viewBox="0 0 1920 1080" width="1920" height="1080" fill="none">
+      <path id="cnReqA" class="conn req"></path>
+      <path id="cnReqB" class="conn req"></path>
+      <path id="cnResA" class="conn res"></path>
+      <path id="cnResB" class="conn res"></path>
+      <path id="cnMon"  class="conn req"></path>
+    </svg>
+
     <!-- Animated consultation packet -->
     <div class="packet" id="packet"><span class="plabel" id="plabel">Model ML</span></div>
 
@@ -640,17 +704,62 @@ body{font-family:var(--sans);color:var(--ink);}
   var monitor=document.getElementById('anchorMonitor');
   var db=document.getElementById('anchorDb');
   var modelArrow=document.getElementById('anchorModel');
-  var phaseLbl=document.getElementById('phaseLbl'),ppBtn=document.getElementById('ppBtn'),rpBtn=document.getElementById('rpBtn');
+  var ppBtn=document.getElementById('ppBtn'),rpBtn=document.getElementById('rpBtn');
   var plabel=document.getElementById('plabel');
+  var monverdict=document.getElementById('monverdict');
+
+  // phase stepper
+  var phaseEls=Array.prototype.slice.call(document.querySelectorAll('.stepper .ph'));
+  var PHASE_ORDER=['deploy','request','predict','response','result'];
+  function setPhase(name){
+    var i=PHASE_ORDER.indexOf(name);
+    phaseEls.forEach(function(el){
+      var j=PHASE_ORDER.indexOf(el.getAttribute('data-ph'));
+      el.classList.remove('active','done');
+      if(j<i)el.classList.add('done');else if(j===i)el.classList.add('active');
+    });
+  }
 
   function ctr(el){var s=slide.getBoundingClientRect(),r=el.getBoundingClientRect(),sc=s.width/1920;
     return {x:(r.left+r.width/2-s.left)/sc,y:(r.top+r.height/2-s.top)/sc};}
   function edge(el,side){var s=slide.getBoundingClientRect(),r=el.getBoundingClientRect(),sc=s.width/1920;
     var x=side==='l'?r.left:r.right;return {x:(x-s.left)/sc,y:(r.top+r.height/2-s.top)/sc};}
   function place(p){packet.style.transition='none';packet.style.transform='translate('+p.x+'px,'+p.y+'px)';void packet.offsetWidth;}
-  function move(p,dur){packet.style.transition='transform '+dur+'ms cubic-bezier(.45,.05,.55,.95)';
-    packet.style.transform='translate('+p.x+'px,'+p.y+'px)';return new Promise(function(r){setTimeout(r,dur);});}
+  function move(p,dur){trailing=true;packet.style.transition='transform '+dur+'ms cubic-bezier(.45,.05,.55,.95)';
+    packet.style.transform='translate('+p.x+'px,'+p.y+'px)';
+    return new Promise(function(r){setTimeout(function(){trailing=false;r();},dur);});}
   function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+  // ── comet trail ──────────────────────────────────────────
+  var trailing=false;
+  function trailColor(){return packet.classList.contains('req')?'#0080f0':packet.classList.contains('res')?'#a24fd6':'#27345a';}
+  function spawnTrail(){
+    var s=slide.getBoundingClientRect(),r=packet.getBoundingClientRect(),sc=s.width/1920;
+    var x=(r.left+r.width/2-s.left)/sc,y=(r.top+r.height/2-s.top)/sc;
+    var d=document.createElement('div');d.className='trail';d.style.background=trailColor();
+    d.style.transform='translate('+x+'px,'+y+'px)';slide.appendChild(d);
+    requestAnimationFrame(function(){d.classList.add('fade');});
+    setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},640);
+  }
+  var trailFrame=0;
+  (function trailLoop(){
+    if(trailing&&packet.classList.contains('show')&&(trailFrame++%2===0))spawnTrail();
+    requestAnimationFrame(trailLoop);
+  })();
+
+  // ── drawn round-trip connectors (the full marked path) ───
+  function pt(p){return p.x.toFixed(1)+' '+p.y.toFixed(1);}
+  function drawConnectors(){
+    var c=ctr(centre),m=ctr(monitor),sv=ctr(server);
+    var rqL=edge(reqLine,'l'),rqR=edge(reqLine,'r'),rsR=edge(resLine,'r'),rsL=edge(resLine,'l');
+    var svx=sv.x.toFixed(1),syTop=(sv.y-20).toFixed(1);
+    function set(id,d){var el=document.getElementById(id);if(el)el.setAttribute('d',d);}
+    set('cnReqA','M'+pt(c)+' L'+pt(rqL));                                              // centre → línia de petició
+    set('cnReqB','M'+pt(rqR)+' L'+svx+' '+rqR.y.toFixed(1)+' L'+svx+' '+syTop);        // petició → servidor
+    set('cnResA','M'+svx+' '+syTop+' L'+svx+' '+rsR.y.toFixed(1)+' L'+pt(rsR));        // servidor → línia de resposta
+    set('cnResB','M'+pt(rsL)+' L'+pt(c));                                              // resposta → centre
+    set('cnMon','M'+pt(c)+' L'+pt(m));                                                 // centre → visualització
+  }
 
   var ICON={
     si:'<path d="M6 6 L18 18 M18 6 L6 18" stroke="#d9543f" stroke-width="3.4" stroke-linecap="round"/>',
@@ -661,15 +770,18 @@ body{font-family:var(--sans);color:var(--ink);}
   var SUB={si:'Pacient en risc',no:'Sense risc detectat',unknown:'Dades insuficients'};
   var CLS={si:'r-si',no:'r-no',unknown:'r-unk'};
 
-  function resetResult(){result.className='result idle';rword.innerHTML='&mdash;';rsub.textContent='Esperant predicció…';ricon.innerHTML='';}
-  function showResult(o){result.className='result reveal '+CLS[o];rword.textContent=WORD[o];rsub.textContent=SUB[o];ricon.innerHTML=ICON[o];}
+  function resetResult(){result.className='result idle';rword.innerHTML='&mdash;';rsub.textContent='Esperant predicció…';ricon.innerHTML='';
+    monverdict.className='monverdict';monverdict.innerHTML='';}
+  function showResult(o){result.className='result reveal '+CLS[o];rword.textContent=WORD[o];rsub.textContent=SUB[o];ricon.innerHTML=ICON[o];
+    monverdict.className='monverdict on '+CLS[o];
+    monverdict.innerHTML='<svg class="mvicon" viewBox="0 0 24 24" fill="none">'+ICON[o]+'</svg><span class="mvword">'+WORD[o]+'</span>';}
   function clearSteps(){steps.forEach(function(s){s.classList.remove('lit');});}
 
   var order=['no','si','unknown'],idx=0,playing=true,token=0;
 
   async function modelDeploy(){
     clearSteps();resetResult();
-    phaseLbl.textContent='Pas 1: model ML → predicció';
+    setPhase('deploy');
     plabel.textContent='Model ML';
     packet.className='packet model';
     place(ctr(db));
@@ -689,7 +801,7 @@ body{font-family:var(--sans);color:var(--ink);}
     packet.className='packet req';
     place(ctr(centre));
     await wait(70);packet.classList.add('show');
-    phaseLbl.textContent='Enviant petició → predicció…';
+    setPhase('request');
     var sv=ctr(server);
     // 1. centre → entra a la línia de petició
     var rqL=edge(reqLine,'l'),rqR=edge(reqLine,'r');
@@ -703,15 +815,15 @@ body{font-family:var(--sans);color:var(--ink);}
     await move({x:sv.x,y:sv.y-20},520);
     server.parentElement.classList.add('lit-fig');
     // es queda a la figura de predicció, completant els 3 passos
-    phaseLbl.textContent='Predicció al Consorci…';
+    setPhase('predict');
     packet.classList.add('proc');
     for(var i=0;i<3;i++){steps[i].classList.add('lit');await wait(780);}
-    phaseLbl.textContent='Risc calculat ✓';
     await wait(380);
     packet.classList.remove('proc');
     server.parentElement.classList.remove('lit-fig');
     // tornada: símbol de predicció → línia de resposta → centre → visualització
     packet.className='packet res show';
+    setPhase('response');
     var rsR=edge(resLine,'r'),rsL=edge(resLine,'l');
     // 4. surt del símbol fins a l'altura de la línia de resposta, després hi entra (ortogonal)
     await move({x:sv.x,y:rsR.y},420);
@@ -720,12 +832,11 @@ body{font-family:var(--sans);color:var(--ink);}
     // 5. recorre la línia de resposta de tornada
     await move(rsL,1000);
     resLine.classList.remove('hot');
-    phaseLbl.textContent='Retornant al centre…';
     await move(ctr(centre),650);
     clearSteps();
     await move(ctr(monitor),620);
     showResult(o);
-    phaseLbl.textContent='Resultat: '+WORD[o];
+    setPhase('result');
     packet.classList.remove('show');
     await wait(2200);
   }
@@ -745,15 +856,16 @@ body{font-family:var(--sans);color:var(--ink);}
   ppBtn.addEventListener('click',function(){
     playing=!playing;
     ppBtn.innerHTML=playing?'&#10074;&#10074;':'&#9654;';
-    if(playing){phaseLbl.textContent='Consulta en curs';loop();}
-    else{phaseLbl.textContent='En pausa';}
+    if(playing)loop();
   });
   rpBtn.addEventListener('click',function(){
-    idx=0;playing=true;ppBtn.innerHTML='&#10074;&#10074;';loop();
+    idx=0;playing=true;ppBtn.innerHTML='&#10074;&#10074;';setPhase('deploy');loop();
   });
 
-  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){setTimeout(loop,300);});}
-  else{setTimeout(loop,400);}
+  window.addEventListener('resize',drawConnectors);
+  function start(){drawConnectors();loop();}
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){setTimeout(start,300);});}
+  else{setTimeout(start,400);}
 })();
 </script>
 </body>

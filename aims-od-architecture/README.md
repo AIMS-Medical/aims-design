@@ -32,6 +32,18 @@ On load the sequence runs and loops:
    result: **No** (sense risc), **Sí** (pacient en risc) or **Unknown** (dades
    insuficients). The loop cycles through all three.
 
+### Visual aids
+
+- **Drawn round-trip path** — faint dotted connectors fill the gaps between the
+  bold request/response lines (centre→request, request→server, server→response,
+  response→centre→monitor), so the packet's whole journey reads as one marked path.
+- **Comet trail** — the moving packet leaves a short fading trail in its lane colour.
+- **Result on the monitor** — the Sí / No / Unknown verdict is echoed directly on the
+  visualization monitor screen, in addition to the side badge.
+- **Phase stepper** — the top-right pill shows a 5-step indicator
+  (Desplegament → Petició → Predicció → Resposta → Resultat) that lights the current
+  phase, so a static export still tells the story.
+
 The pill control (top-right) pauses/resumes (`⏸ / ▶`) and replays (`↺`).
 
 > **PPT export note:** the animation captures as a single static frame. Freeze it
