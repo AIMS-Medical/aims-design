@@ -171,14 +171,6 @@ body{font-family:var(--sans);color:var(--ink);}
 .ehrtbl .k{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--blue-ink);min-width:44px;}
 .ehrtbl .m{flex:1;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,#cfe0f5 0 6px,transparent 6px 10px);}
 
-/* patient + clinician avatars */
-.consult{display:flex;align-items:center;margin-top:9px;}
-.consult .av{width:30px;height:30px;border-radius:50%;border:2px solid #fff;overflow:hidden;box-shadow:0 3px 8px -3px rgba(20,17,43,.45);}
-.consult .av svg{width:100%;height:100%;display:block;}
-.consult .av.pat{background:var(--blue-tint);}
-.consult .av.pro{background:var(--purple-tint);margin-left:-9px;}
-.consult .ctxt{margin-left:11px;font-family:var(--sans);font-size:13.5px;font-weight:600;color:var(--stone);}
-
 /* travelling EHR token (leaves the box onto the request line) */
 .ehrtoken{
   position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;
@@ -578,11 +570,6 @@ body{font-family:var(--sans);color:var(--ink);}
           </svg>
           <div class="meta">
             <div class="lab">Health center</div>
-            <div class="consult" aria-hidden="true">
-              <span class="av pat"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="4" fill="#0b63b8"/><path d="M4.5 20.5c0-4.2 3.4-6.8 7.5-6.8s7.5 2.6 7.5 6.8" fill="#0b63b8"/></svg></span>
-              <span class="av pro"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="4" fill="#7a32ad"/><path d="M4.5 20.5c0-4.2 3.4-6.8 7.5-6.8s7.5 2.6 7.5 6.8" fill="#7a32ad"/></svg></span>
-              <span class="ctxt">Patient &amp; clinician</span>
-            </div>
             <div class="note">Originates the patient query and shows the risk to the professional.</div>
           </div>
           </div>
