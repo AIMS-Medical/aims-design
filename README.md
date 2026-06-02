@@ -14,6 +14,7 @@ Source Sans 3 / JetBrains Mono). No build step or dependencies — open the
 | Design | Path | Description |
 |--------|------|-------------|
 | AIMS-OD Architecture | [`aims-od-architecture/`](aims-od-architecture/index.html) | Animated 16:9 slide of a prediction's journey — from the health centre, over HTTPS, to the CSdM prediction service and back to the risk visualization. |
+| AIMS-OD Development workflow | [`aims-od-workflow/`](aims-od-workflow/index.html) | Click-driven 16:9 slide stepping through the development workflow (feature selection &amp; model training). Back / Next controls let a presenter walk through phase by phase. |
 
 ## Provenance
 
