@@ -140,17 +140,26 @@ body{font-family:var(--sans);color:var(--ink);}
 /* ── LEFT: health center ─────────────────────────────────── */
 .zone.left{justify-content:flex-start;gap:22px;}
 .hc-card{
-  display:flex;align-items:center;gap:30px;
-  padding:38px 36px;
+  display:flex;flex-direction:column;gap:20px;
+  padding:30px 32px;
 }
-.hc-card .ic{flex:none;width:168px;height:168px;}
+.hc-top{display:flex;align-items:center;gap:28px;}
+.hc-card .ic{flex:none;width:140px;height:140px;}
 .hc-card .meta .lab{
-  font-family:var(--serif);font-size:40px;font-weight:600;
+  font-family:var(--serif);font-size:38px;font-weight:600;
   letter-spacing:-.01em;color:var(--ink);line-height:1.04;
 }
 .hc-card .meta .note{
-  font-size:20px;color:var(--stone);margin-top:10px;max-width:320px;line-height:1.4;
+  font-size:18px;color:var(--stone);margin-top:9px;max-width:280px;line-height:1.38;
 }
+.ehrcard{
+  display:flex;align-items:center;gap:15px;
+  padding:15px 18px;border-radius:13px;
+  background:var(--blue-tint);border:1px solid #bcdcfa;
+}
+.ehrcard .ehrico{width:42px;height:42px;flex:none;}
+.ehrcard .ehrt{font-family:var(--sans);font-weight:700;font-size:18px;color:var(--blue-ink);line-height:1.05;}
+.ehrcard .ehrd{font-size:14.5px;color:var(--stone);margin-top:3px;line-height:1.3;}
 
 .downflow{
   display:flex;flex:1;flex-direction:column;align-items:center;justify-content:flex-start;
@@ -522,6 +531,7 @@ body{font-family:var(--sans);color:var(--ink);}
         <div class="zonehead"><span class="pin"></span><span class="tag">Health center</span></div>
 
         <div class="card hc-card">
+          <div class="hc-top">
           <svg class="ic" viewBox="0 0 140 140" fill="none">
             <rect x="30" y="48" width="80" height="78" rx="5" fill="#ffffff" stroke="#27345a" stroke-width="3.4"/>
             <g fill="#d8e9fc" stroke="#27345a" stroke-width="2.2">
@@ -536,8 +546,21 @@ body{font-family:var(--sans);color:var(--ink);}
             <path d="M70 20 V40 M60 30 H80" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/>
           </svg>
           <div class="meta">
-            <div class="lab">Health centre</div>
+            <div class="lab">Health center</div>
             <div class="note">Originates the patient query and shows the risk to the professional.</div>
+          </div>
+          </div>
+          <div class="ehrcard">
+            <svg class="ehrico" viewBox="0 0 40 40" fill="none">
+              <rect x="6" y="3" width="28" height="34" rx="3" fill="#fff" stroke="#27345a" stroke-width="2"/>
+              <rect x="6" y="3" width="28" height="9" rx="3" fill="#e4f1fe"/>
+              <circle cx="12" cy="7.5" r="1.6" fill="#0080f0"/>
+              <path d="M11 19 H29 M11 25 H29 M11 31 H23" stroke="#9aa3bd" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <div class="ehrtxt">
+              <div class="ehrt">Clinical history (EHR)</div>
+              <div class="ehrd">Structured tabular record sent for prediction</div>
+            </div>
           </div>
         </div>
 
@@ -587,7 +610,7 @@ body{font-family:var(--sans);color:var(--ink);}
           <div class="lhead">
             <span class="name">Prediction request</span>
           </div>
-          <div class="flowline right" id="reqLine"><span class="track"></span><span class="jsonchip ehr"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="21.6" height="15.6" rx="2.4" fill="#fff" stroke="#27345a" stroke-width="1.6"/><path d="M1.2 6.4 H22.8 M1.2 11.4 H22.8 M8.4 1.2 V16.8 M15.2 1.2 V16.8" stroke="#9aa3bd" stroke-width="1.3"/><rect x="1.2" y="1.2" width="7.2" height="5.2" rx="2" fill="#e4f1fe"/></svg> Clinical history (EHR)</span><span class="track"></span><span class="arw"></span></div>
+          <div class="flowline right" id="reqLine"><span class="track"></span><span class="jsonchip"><b>{ }</b> JSON</span><span class="track"></span><span class="arw"></span></div>
         </div>
 
         <div class="https">
