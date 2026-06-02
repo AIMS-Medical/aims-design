@@ -210,6 +210,8 @@ body{font-family:var(--sans);color:var(--ink);}
   padding:5px 10px;border-radius:7px;border:1px solid var(--rule);background:#fff;color:var(--stone);
 }
 .jsonchip b{color:var(--ink);}
+.jsonchip svg{width:17px;height:13px;flex:none;}
+.jsonchip.ehr{color:var(--blue-ink);border-color:#bcdcfa;background:#fff;}
 .flowline{display:flex;align-items:center;height:18px;}
 .flowline .track{
   flex:1;height:5px;
@@ -465,15 +467,6 @@ body{font-family:var(--sans);color:var(--ink);}
 .monverdict.r-unk{background:rgba(231,234,243,.93);}
 .monverdict.r-unk .mvword{color:var(--stone);}
 
-/* outgoing tabular-clinical-data chip on the health centre */
-.datachip{
-  display:inline-flex;align-items:center;gap:9px;margin-top:14px;
-  padding:7px 12px;border-radius:9px;
-  background:var(--blue-tint);border:1px solid #bcdcfa;
-}
-.datachip svg{width:26px;height:20px;flex:none;}
-.datachip span{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--blue-ink);white-space:nowrap;}
-
 /* CSdM wordmark */
 .csdmlogo{width:204px;height:auto;display:block;flex:none;}
 
@@ -545,14 +538,6 @@ body{font-family:var(--sans);color:var(--ink);}
           <div class="meta">
             <div class="lab">Health centre</div>
             <div class="note">Originates the patient query and shows the risk to the professional.</div>
-            <div class="datachip">
-              <svg viewBox="0 0 24 18" fill="none" aria-hidden="true">
-                <rect x="1.2" y="1.2" width="21.6" height="15.6" rx="2.4" fill="#fff" stroke="#27345a" stroke-width="1.6"/>
-                <path d="M1.2 6.4 H22.8 M1.2 11.4 H22.8 M8.4 1.2 V16.8 M15.2 1.2 V16.8" stroke="#9aa3bd" stroke-width="1.3"/>
-                <rect x="1.2" y="1.2" width="7.2" height="5.2" rx="2" fill="#e4f1fe"/>
-              </svg>
-              <span>Clinical history (EHR)</span>
-            </div>
           </div>
         </div>
 
@@ -602,7 +587,7 @@ body{font-family:var(--sans);color:var(--ink);}
           <div class="lhead">
             <span class="name">Prediction request</span>
           </div>
-          <div class="flowline right" id="reqLine"><span class="track"></span><span class="jsonchip"><b>{ }</b> JSON</span><span class="track"></span><span class="arw"></span></div>
+          <div class="flowline right" id="reqLine"><span class="track"></span><span class="jsonchip ehr"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="21.6" height="15.6" rx="2.4" fill="#fff" stroke="#27345a" stroke-width="1.6"/><path d="M1.2 6.4 H22.8 M1.2 11.4 H22.8 M8.4 1.2 V16.8 M15.2 1.2 V16.8" stroke="#9aa3bd" stroke-width="1.3"/><rect x="1.2" y="1.2" width="7.2" height="5.2" rx="2" fill="#e4f1fe"/></svg> Clinical history (EHR)</span><span class="track"></span><span class="arw"></span></div>
         </div>
 
         <div class="https">
