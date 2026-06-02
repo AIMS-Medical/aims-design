@@ -17,7 +17,7 @@ if (!CHROME) { console.error('No Chrome/Edge found'); process.exit(1); }
 const URL = process.argv[2] || 'http://127.0.0.1:8099/aims-od-architecture/index.html';
 const DURATION = Number(process.argv[3] || 40);
 const FPS = Number(process.argv[4] || 20);
-const PORT = 9333, W = 1280, H = 720, OUT = 'export/frames';
+const PORT = 9500 + Math.floor(performance.now() % 200), W = 1280, H = 720, OUT = 'export/frames';
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -48,10 +48,11 @@ ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.
 const cmd = (method, params = {}) => { const id = ++_id; ws.send(JSON.stringify({ id, method, params })); return new Promise(r => pending.set(id, r)); };
 
 await cmd('Page.enable');
+await cmd('Network.enable'); await cmd('Network.setCacheDisabled', { cacheDisabled: true });
 // Force an exact WxH layout viewport so the 1920x1080 slide scales to fill the
 // frame with no letterboxing (Chrome's window-size alone is not pixel-exact headless).
 await cmd('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-await cmd('Page.navigate', { url: URL });
+await cmd('Page.navigate', { url: URL + (URL.includes('?') ? '&' : '?') + 'cb=' + PORT + Math.floor(performance.now()) });
 // Wait for web fonts so the first frames are styled, then align with the page's
 // own 300ms kickoff so capture begins right as the model-deploy step starts.
 await cmd('Runtime.evaluate', { expression: 'document.fonts.ready.then(()=>true)', awaitPromise: true });
@@ -67,5 +68,6 @@ for (let i = 0; i < total; i++) {
   if (i % 20 === 0) process.stdout.write(`\rframe ${i + 1}/${total}`);
 }
 console.log(`\ncaptured ${total} frames @ ${FPS}fps -> ${OUT}`);
-ws.close(); chrome.kill();
+try { await cmd('Browser.close'); } catch {}
+ws.close(); chrome.kill('SIGKILL');
 process.exit(0);
