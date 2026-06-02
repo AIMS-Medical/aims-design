@@ -49,5 +49,10 @@ On load the sequence runs and loops:
 
 The pill control (top-right) pauses/resumes (`⏸ / ▶`) and replays (`↺`).
 
-> **PPT export note:** the animation captures as a single static frame. Freeze it
-> on a finished state (e.g. result = *Sí*) before exporting.
+## PowerPoint export (keeping the animation)
+
+See [`../export/`](../export/README.md) for three ready routes: an embedded
+**autoplay+loop MP4** in `AIMS-OD-Architecture.pptx` (recommended), a **live
+Web Viewer** embed, or an **animated GIF**. The MP4/GIF/PPTX are generated from
+a screen recording of this page via `export/record.mjs` + `export/build.py`
+(no system installs — bundled ffmpeg + headless Chrome).

@@ -5,6 +5,10 @@ Thumbs.db
 .vscode/
 *.swp
 
-# Export scratch
-*.pptx
+# Generated export artifacts — reproducible via export/record.mjs + export/build.py
+export/frames/
+export/*.mp4
+export/*.gif
+export/poster.png
+export/*.pptx
 *.pdf
