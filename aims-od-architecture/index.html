@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AIMS-OD · Cribratge Sistemàtic</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --paper:#fafaff;
+  --panel:#ffffff;
+  --panel-2:#f4f2fb;
+  --ink:#14112b;
+  --ink-2:#2c2848;
+  --stone:#6e6982;
+  --pebble:#9a95ac;
+  --rule:#dcd8e8;
+
+  --blue:#0080f0;            /* request */
+  --blue-tint:#e4f1fe;
+  --blue-ink:#0b63b8;
+  --purple:#a24fd6;          /* prediction / response */
+  --purple-tint:#f3e8fb;
+  --purple-ink:#7a32ad;
+  --navy:#27345a;            /* infra / training */
+  --navy-tint:#e7eaf3;
+  --ok:#2e9e6b;              /* success */
+  --ok-tint:#e0f3ea;
+  --no:#d9543f;              /* error */
+  --no-tint:#fbe6e1;
+
+  --serif:"Source Serif 4",Georgia,serif;
+  --sans:"Source Sans 3",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,monospace;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:#0c0b14;height:100%;}
+body{font-family:var(--sans);color:var(--ink);}
+
+#stage{
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  background:#0c0b14;overflow:hidden;
+}
+#slide{
+  width:1920px;height:1080px;
+  background:
+     radial-gradient(1200px 700px at 78% 18%, #f6f1fb 0%, rgba(246,241,251,0) 60%),
+     radial-gradient(1100px 700px at 16% 82%, #eef4fe 0%, rgba(238,244,254,0) 60%),
+     var(--paper);
+  transform-origin:center center;
+  position:relative;
+  overflow:hidden;
+}
+
+/* ── Title band ───────────────────────────────────────────── */
+.titlebar{
+  position:absolute;top:0;left:0;right:0;height:158px;
+  display:flex;align-items:center;gap:30px;
+  padding:0 84px;
+}
+.mark{flex:none;width:60px;height:60px;}
+.mark svg{display:block;width:100%;height:100%;}
+.titletext{display:flex;flex-direction:column;gap:5px;}
+.eyebrow{
+  font-family:var(--mono);font-size:17px;font-weight:600;
+  letter-spacing:.34em;text-transform:uppercase;color:var(--blue);
+}
+.titletext h1{
+  margin:0;font-family:var(--serif);font-weight:600;
+  font-size:50px;line-height:1;letter-spacing:-.02em;color:var(--ink);
+}
+.titletext h1 .od{color:var(--purple);}
+.titletext .desc{
+  font-family:var(--sans);font-weight:400;font-size:21px;
+  color:var(--stone);letter-spacing:0;
+}
+.pageno{
+  margin-left:14px;align-self:flex-start;margin-top:8px;
+  font-family:var(--mono);font-size:16px;color:var(--pebble);letter-spacing:.1em;
+}
+.titlerule{
+  position:absolute;top:158px;left:84px;right:84px;height:1px;
+  background:linear-gradient(90deg,var(--blue),var(--purple) 65%,rgba(162,79,214,0));
+  opacity:.5;
+}
+
+/* ── Board ────────────────────────────────────────────────── */
+.board{
+  position:absolute;top:188px;left:84px;right:84px;bottom:118px;
+  display:grid;
+  grid-template-columns:1.02fr 0.92fr 1.28fr;
+  gap:34px;align-items:stretch;
+}
+
+/* generic zone panel */
+.zone{
+  position:relative;
+  border:2px dashed var(--rule);
+  border-radius:22px;
+  background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.35));
+  padding:30px 30px 26px;
+  display:flex;flex-direction:column;
+}
+.zone.left{border-color:#b9d6f3;}
+.zone.right{border-color:#cdbce4;}
+.zonehead{
+  display:flex;align-items:center;gap:12px;margin-bottom:6px;
+}
+.zonehead .tag{
+  font-family:var(--mono);font-size:14px;font-weight:600;
+  letter-spacing:.16em;text-transform:uppercase;
+}
+.zone.left .zonehead .tag{color:var(--blue-ink);}
+.zone.right .zonehead .tag{color:var(--purple-ink);}
+.zonehead .pin{width:9px;height:9px;border-radius:50%;}
+.zone.left .zonehead .pin{background:var(--blue);}
+.zone.right .zonehead .pin{background:var(--purple);}
+
+/* card inside zone */
+.card{
+  background:var(--panel);
+  border:1px solid var(--rule);
+  border-radius:16px;
+  box-shadow:0 18px 40px -28px rgba(20,17,43,.45),0 2px 0 rgba(20,17,43,.02);
+}
+
+/* ── LEFT: health center ─────────────────────────────────── */
+.zone.left{justify-content:flex-start;gap:22px;}
+.hc-card{
+  display:flex;align-items:center;gap:22px;
+  padding:24px 26px;
+}
+.hc-card .ic{flex:none;width:118px;height:118px;}
+.hc-card .meta .lab{
+  font-family:var(--serif);font-size:30px;font-weight:600;
+  letter-spacing:-.01em;color:var(--ink);line-height:1.04;
+}
+.hc-card .meta .note{
+  font-size:16px;color:var(--stone);margin-top:7px;max-width:230px;line-height:1.35;
+}
+
+.downflow{
+  display:flex;flex-direction:column;align-items:center;gap:0;margin:-4px 0;
+}
+.downflow .dlabel{
+  font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--blue-ink);margin-bottom:8px;
+}
+.vdots{width:0;height:34px;border-left:4px dotted var(--blue);}
+.vhead{
+  width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;
+  border-top:13px solid var(--blue);margin-top:-1px;
+}
+
+.rv-card{
+  padding:22px 24px 24px;flex:1;
+  display:flex;flex-direction:column;gap:18px;
+}
+.rv-head{
+  font-family:var(--serif);font-size:25px;font-weight:600;color:var(--ink);
+}
+.rv-body{display:flex;align-items:center;gap:22px;}
+.rv-body .screen{flex:none;width:200px;height:144px;}
+.rv-status{display:flex;flex-direction:column;gap:16px;}
+.statchip{
+  display:flex;align-items:center;gap:11px;white-space:nowrap;
+  font-family:var(--sans);font-size:16px;font-weight:600;
+}
+.statdot{
+  width:46px;height:46px;border-radius:50%;flex:none;
+  display:flex;align-items:center;justify-content:center;
+}
+.statdot svg{width:26px;height:26px;}
+.statchip.ok .statdot{background:var(--ok-tint);}
+.statchip.ok{color:var(--ok);}
+.statchip.no .statdot{background:var(--no-tint);}
+.statchip.no{color:var(--no);}
+
+/* ── CENTER: transit ─────────────────────────────────────── */
+.transit{
+  display:flex;flex-direction:column;justify-content:flex-start;gap:26px;
+  padding:92px 0 0;
+}
+.lane{display:flex;flex-direction:column;gap:12px;}
+.lane .lhead{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.lane .lhead .name{
+  font-family:var(--serif);font-size:24px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;
+}
+.lane.req .lhead .name{color:var(--blue-ink);}
+.lane.res .lhead .name{color:var(--purple-ink);}
+.jsonchip{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.08em;
+  padding:5px 10px;border-radius:7px;border:1px solid var(--rule);background:#fff;color:var(--stone);
+}
+.jsonchip b{color:var(--ink);}
+.flowline{display:flex;align-items:center;height:18px;}
+.flowline .track{
+  flex:1;height:0;
+}
+.flowline.right .track{border-top:5px dotted var(--blue);}
+.flowline.left  .track{border-top:5px dotted var(--purple);}
+.flowline .arw{width:0;height:0;flex:none;}
+.flowline.right .arw{
+  border-top:11px solid transparent;border-bottom:11px solid transparent;
+  border-left:16px solid var(--blue);
+}
+.flowline.left .arw{
+  border-top:11px solid transparent;border-bottom:11px solid transparent;
+  border-right:16px solid var(--purple);
+}
+
+.https{
+  align-self:center;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:6px 0;
+}
+.https .shield{width:108px;height:108px;}
+.https .htxt{
+  font-family:var(--mono);font-size:18px;font-weight:600;letter-spacing:.22em;
+  color:var(--navy);
+}
+.https .hsub{font-family:var(--sans);font-size:13px;color:var(--pebble);letter-spacing:.04em;margin-top:-4px;}
+
+/* ── RIGHT: CSdM cloud ───────────────────────────────────── */
+.zone.right{gap:20px;}
+.csdm-head{
+  display:flex;align-items:center;gap:14px;justify-content:space-between;
+}
+.csdm-org{display:flex;align-items:center;gap:13px;}
+.csdm-org .logo{
+  width:42px;height:42px;border-radius:9px;background:var(--navy);
+  display:flex;align-items:center;justify-content:center;flex:none;
+}
+.csdm-org .logo svg{width:26px;height:26px;}
+.csdm-org .txt{display:flex;flex-direction:column;gap:2px;}
+.csdm-org .txt .n{font-family:var(--sans);font-weight:700;font-size:16px;letter-spacing:.01em;color:var(--navy);line-height:1.05;white-space:nowrap;}
+.csdm-org .txt .s{font-family:var(--sans);font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--pebble);white-space:nowrap;}
+
+.pred-card{
+  flex:1;display:flex;gap:24px;padding:24px 28px;align-items:stretch;
+}
+.pred-card .server{flex:none;width:128px;display:flex;align-items:center;}
+.pred-card .server svg{width:128px;height:auto;}
+.steps{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;position:relative;}
+.step{display:flex;gap:16px;padding:11px 0;}
+.step + .step{border-top:1px solid var(--rule);}
+.step .idx{
+  flex:none;width:38px;height:38px;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:600;font-size:16px;
+}
+.step.s1 .idx{background:var(--blue-tint);color:var(--blue-ink);}
+.step.s2 .idx{background:var(--navy-tint);color:var(--navy);}
+.step.s3 .idx{background:var(--purple-tint);color:var(--purple-ink);}
+.step .body .t{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--ink);line-height:1.05;}
+.step .body .d{font-size:15.5px;color:var(--stone);margin-top:4px;line-height:1.34;}
+.step .body .d b{color:var(--ink-2);font-weight:600;}
+
+/* training */
+.trainlink{
+  display:flex;justify-content:flex-start;gap:46px;padding:2px 0 0 94px;margin-top:-4px;
+}
+.trainlink .col{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.trainlink .dots{width:0;height:26px;border-left:4px dotted var(--purple);}
+.trainlink .uhead{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:12px solid var(--purple);}
+.trainlink .dhead{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:12px solid var(--purple);}
+.trainlink .lab{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--purple-ink);}
+.train{
+  border:2px dashed #cdbce4;border-radius:18px;
+  background:linear-gradient(180deg,rgba(243,232,251,.5),rgba(243,232,251,.18));
+  padding:22px 28px;
+  display:flex;align-items:center;gap:26px;position:relative;
+}
+.train .ttag{
+  position:absolute;top:-13px;left:24px;
+  font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--purple-ink);background:var(--paper);padding:0 10px;
+}
+.train .db{flex:none;width:88px;height:88px;}
+.train .dbmeta{display:flex;flex-direction:column;gap:9px;}
+.train .dbmeta .n{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--ink);line-height:1.05;white-space:nowrap;}
+.train .dbmeta .ceim{
+  align-self:flex-start;font-family:var(--mono);font-size:13px;font-weight:600;
+  letter-spacing:.06em;color:var(--navy);background:#fff;border:1px solid var(--rule);
+  padding:4px 11px;border-radius:999px;white-space:nowrap;
+}
+.train .tnote{margin-left:auto;max-width:230px;font-size:15px;line-height:1.36;color:var(--stone);}
+.train .tnote b{color:var(--ink-2);font-weight:600;}
+
+/* ── Footer legend ───────────────────────────────────────── */
+.legend{
+  position:absolute;left:84px;right:84px;bottom:44px;height:46px;
+  display:flex;align-items:center;gap:38px;
+  border-top:1px solid var(--rule);padding-top:18px;
+}
+.legend .item{display:flex;align-items:center;gap:11px;font-family:var(--sans);font-size:16px;color:var(--stone);}
+.legend .sw{width:34px;height:0;border-top:5px dotted var(--blue);}
+.legend .sw.res{border-top-color:var(--purple);}
+.legend .sw.data{border-top-style:dashed;border-top-color:var(--navy);}
+.legend .org{
+  margin-left:auto;display:flex;align-items:center;gap:13px;
+  font-family:var(--sans);
+}
+.legend .org .l{
+  width:34px;height:34px;border-radius:8px;background:var(--navy);
+  display:flex;align-items:center;justify-content:center;flex:none;
+}
+.legend .org .l svg{width:21px;height:21px;}
+.legend .org .nm{font-size:14px;line-height:1.2;color:var(--navy);display:flex;flex-direction:column;gap:2px;}
+.legend .org .nm b{font-weight:700;font-size:15px;letter-spacing:.01em;white-space:nowrap;}
+.legend .org .nm span{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--pebble);font-weight:600;white-space:nowrap;}
+
+/* marching ants — screen only, static fallback for print/export */
+/* ── Animated consultation ─────────────────────────────────── */
+.packet{
+  position:absolute;left:0;top:0;width:26px;height:26px;
+  margin:-13px 0 0 -13px;border-radius:50%;
+  z-index:8;opacity:0;pointer-events:none;
+  transition:transform .8s cubic-bezier(.45,.05,.55,.95),opacity .3s;
+}
+.packet.show{opacity:1;}
+.packet.req{
+  background:radial-gradient(circle at 34% 32%,#9bcdff,#0080f0 68%);
+  box-shadow:0 0 0 7px rgba(0,128,240,.13),0 0 26px 5px rgba(0,128,240,.55);
+}
+.packet.res{
+  background:radial-gradient(circle at 34% 32%,#dca6f2,#a24fd6 68%);
+  box-shadow:0 0 0 7px rgba(162,79,214,.13),0 0 26px 5px rgba(162,79,214,.5);
+}
+.packet.model{
+  background:radial-gradient(circle at 34% 32%,#8aa3d6,#27345a 70%);
+  box-shadow:0 0 0 7px rgba(39,52,90,.12),0 0 24px 5px rgba(39,52,90,.5);
+}
+.packet .plabel{
+  position:absolute;left:50%;top:-32px;transform:translateX(-50%);
+  white-space:nowrap;font-family:var(--mono);font-size:12.5px;font-weight:600;
+  letter-spacing:.03em;color:#fff;background:#27345a;
+  padding:4px 10px;border-radius:8px;opacity:0;transition:opacity .25s;
+  box-shadow:0 6px 16px -6px rgba(20,17,43,.55);
+}
+.packet .plabel::after{
+  content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%) rotate(45deg);
+  width:9px;height:9px;background:#27345a;border-radius:1px;
+}
+.packet.model .plabel{opacity:1;}
+.packet.proc{animation:procpulse 1.05s ease-in-out infinite;}
+@keyframes procpulse{
+  0%,100%{box-shadow:0 0 0 7px rgba(0,128,240,.13),0 0 26px 5px rgba(0,128,240,.55);}
+  50%{box-shadow:0 0 0 13px rgba(0,128,240,.05),0 0 36px 10px rgba(0,128,240,.5);}
+}
+
+.flowline .track,.flowline .arw{transition:border-color .25s,filter .25s;}
+.flowline.hot.right .track{border-top-color:#1f8ef5;filter:drop-shadow(0 0 6px rgba(0,128,240,.55));}
+.flowline.hot.right .arw{border-left-color:#0080f0;filter:drop-shadow(0 0 6px rgba(0,128,240,.55));}
+.flowline.hot.left .track{border-top-color:#b06ce0;filter:drop-shadow(0 0 6px rgba(162,79,214,.55));}
+.flowline.hot.left .arw{border-right-color:#a24fd6;filter:drop-shadow(0 0 6px rgba(162,79,214,.55));}
+
+.step{transition:background .25s;border-radius:12px;}
+.step.lit{background:linear-gradient(90deg,rgba(122,80,200,.10),rgba(122,80,200,0));}
+.step .idx{transition:transform .25s,box-shadow .25s;}
+.step.lit .idx{transform:scale(1.14);}
+.step.s1.lit .idx{box-shadow:0 0 0 5px rgba(0,128,240,.16);}
+.step.s2.lit .idx{box-shadow:0 0 0 5px rgba(39,52,90,.14);}
+.step.s3.lit .idx{box-shadow:0 0 0 5px rgba(162,79,214,.18);}
+.server{transition:transform .3s,filter .3s;}
+.server.lit-fig{transform:scale(1.06);filter:drop-shadow(0 0 12px rgba(0,128,240,.5));}
+
+.result{
+  flex:1;min-width:148px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;
+  transition:opacity .3s;
+}
+.result.idle{opacity:.6;}
+.result .rbadge{
+  width:88px;height:88px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--panel-2);border:2.5px solid var(--rule);
+  transition:background .3s,border-color .3s;
+}
+.result .ricon{width:44px;height:44px;}
+.result .rword{font-family:var(--serif);font-size:33px;font-weight:600;line-height:1;color:var(--stone);}
+.result .rsub{font-family:var(--sans);font-size:14.5px;color:var(--pebble);text-align:center;max-width:172px;line-height:1.3;}
+.result.r-si  .rbadge{background:var(--no-tint);border-color:#eeae9f;}
+.result.r-si  .rword{color:var(--no);}
+.result.r-no  .rbadge{background:var(--ok-tint);border-color:#a6d8bf;}
+.result.r-no  .rword{color:var(--ok);}
+.result.r-unk .rbadge{background:var(--navy-tint);border-color:#bfc8de;}
+.result.r-unk .rword{color:var(--stone);}
+.result.reveal{animation:popres .55s cubic-bezier(.2,1.35,.45,1) both;}
+@keyframes popres{0%{transform:scale(.7);opacity:0;}60%{opacity:1;}100%{transform:scale(1);opacity:1;}}
+
+.actrl{
+  margin-left:auto;align-self:center;
+  display:flex;align-items:center;gap:12px;
+  background:#fff;border:1px solid var(--rule);border-radius:999px;
+  padding:7px 9px 7px 17px;box-shadow:0 12px 28px -18px rgba(20,17,43,.55);
+}
+.actrl .aclbl{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.03em;color:var(--stone);min-width:172px;}
+.actrl .ab{
+  width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;
+  background:var(--panel-2);color:var(--ink);font-size:12px;line-height:1;
+  display:flex;align-items:center;justify-content:center;transition:.18s;
+}
+.actrl .ab:hover{background:var(--blue);color:#fff;}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="slide">
+
+    <!-- Title -->
+    <header class="titlebar">
+      <div class="titletext">
+        <div class="eyebrow">Cribratge Sistemàtic</div>
+        <h1>AIMS-<span class="od">OD</span></h1>
+        <div class="desc">El recorregut d'una predicció — del centre de salut al Consorci</div>
+      </div>
+      <div class="actrl">
+        <button id="ppBtn" class="ab" aria-label="Pausa">&#10074;&#10074;</button>
+        <span class="aclbl" id="phaseLbl">Consulta en curs</span>
+        <button id="rpBtn" class="ab" aria-label="Reinicia">&#8635;</button>
+      </div>
+    </header>
+    <div class="titlerule"></div>
+
+    <!-- Board -->
+    <div class="board">
+
+      <!-- LEFT · Health center -->
+      <section class="zone left">
+        <div class="zonehead"><span class="pin"></span><span class="tag">Health center</span></div>
+
+        <div class="card hc-card">
+          <svg class="ic" viewBox="0 0 140 140" fill="none">
+            <rect x="30" y="48" width="80" height="78" rx="5" fill="#ffffff" stroke="#27345a" stroke-width="3.4"/>
+            <g fill="#d8e9fc" stroke="#27345a" stroke-width="2.2">
+              <rect x="42" y="62" width="15" height="13" rx="1.5"/>
+              <rect x="62" y="62" width="15" height="13" rx="1.5"/>
+              <rect x="82" y="62" width="15" height="13" rx="1.5"/>
+              <rect x="42" y="84" width="15" height="13" rx="1.5"/>
+              <rect x="82" y="84" width="15" height="13" rx="1.5"/>
+            </g>
+            <rect x="61" y="100" width="18" height="26" rx="2" fill="#e7eaf3" stroke="#27345a" stroke-width="2.4"/>
+            <circle cx="70" cy="30" r="18" fill="#0080f0"/>
+            <path d="M70 20 V40 M60 30 H80" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/>
+          </svg>
+          <div class="meta">
+            <div class="lab">Centre de salut</div>
+            <div class="note">Origina la consulta del pacient i mostra el risc al professional.</div>
+          </div>
+        </div>
+
+        <div class="downflow">
+          <div class="dlabel">Risk visualization</div>
+          <div class="vdots"></div>
+          <div class="vhead"></div>
+        </div>
+
+        <div class="card rv-card">
+          <div class="rv-head">Visualització del risc</div>
+          <div class="rv-body">
+            <svg class="screen" id="anchorMonitor" viewBox="0 0 208 150" fill="none">
+              <rect x="6" y="6" width="196" height="120" rx="9" fill="#ffffff" stroke="#27345a" stroke-width="3"/>
+              <rect x="6" y="6" width="196" height="22" rx="9" fill="#eef2fb"/>
+              <rect x="6" y="20" width="196" height="8" fill="#eef2fb"/>
+              <circle cx="18" cy="17" r="3" fill="#cfd6e6"/><circle cx="29" cy="17" r="3" fill="#cfd6e6"/><circle cx="40" cy="17" r="3" fill="#cfd6e6"/>
+              <rect x="18" y="40" width="40" height="76" rx="4" fill="#f1eff8"/>
+              <g>
+                <rect x="68" y="40" width="120" height="11" rx="3" fill="#e4f1fe"/>
+                <rect x="68" y="40" width="48" height="11" rx="3" fill="#0080f0"/>
+                <rect x="68" y="58" width="120" height="11" rx="3" fill="#f3e8fb"/>
+                <rect x="68" y="58" width="82" height="11" rx="3" fill="#a24fd6"/>
+                <rect x="68" y="76" width="120" height="11" rx="3" fill="#fbe6e1"/>
+                <rect x="68" y="76" width="104" height="11" rx="3" fill="#d9543f"/>
+                <rect x="68" y="94" width="120" height="11" rx="3" fill="#eef2fb"/>
+                <rect x="68" y="94" width="34" height="11" rx="3" fill="#9aa3bd"/>
+              </g>
+              <path d="M82 126 h44 l9 18 h-62z" fill="#e7eaf3" stroke="#27345a" stroke-width="2.4" stroke-linejoin="round"/>
+              <rect x="66" y="142" width="76" height="6" rx="3" fill="#27345a"/>
+            </svg>
+            <div class="result idle" id="result">
+              <div class="rbadge"><svg class="ricon" viewBox="0 0 24 24" fill="none"></svg></div>
+              <div class="rword">&mdash;</div>
+              <div class="rsub">Esperant predicció…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER · Transit -->
+      <section class="transit" style="padding: 22px 0px 0px">
+        <div class="lane req">
+          <div class="lhead">
+            <span class="name">Prediction request</span>
+          </div>
+          <div class="flowline right" id="reqLine"><span class="track"></span><span class="jsonchip"><b>{ }</b> JSON</span><span class="track"></span><span class="arw"></span></div>
+        </div>
+
+        <div class="https">
+          <svg class="shield" viewBox="0 0 120 120" fill="none">
+            <path d="M60 8 L104 24 V58 C104 86 84 104 60 113 C36 104 16 86 16 58 V24 Z"
+                  fill="#e7eaf3" stroke="#27345a" stroke-width="3.4" stroke-linejoin="round" style="stroke-width: 0.4px"/>
+            <rect x="42" y="56" width="36" height="30" rx="5" fill="#ffffff" stroke="#27345a" stroke-width="3"/>
+            <path d="M48 56 V47 a12 12 0 0 1 24 0 V56" fill="none" stroke="#27345a" stroke-width="3"/>
+            <circle cx="60" cy="68" r="4.4" fill="#0080f0"/>
+            <rect x="58" y="68" width="4" height="11" rx="2" fill="#0080f0"/>
+          </svg>
+          <div class="htxt">HTTPS</div>
+          <div class="hsub">canal xifrat · TLS</div>
+        </div>
+
+        <div class="lane res">
+          <div class="flowline left" id="resLine"><span class="arw"></span><span class="track"></span><span class="jsonchip"><b>{ }</b> JSON</span><span class="track"></span></div>
+          <div class="lhead">
+            <span class="name">Prediction</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT · CSdM cloud -->
+      <section class="zone right">
+        <div class="csdm-head">
+          <div class="zonehead" style="margin:0;"><span class="pin"></span><span class="tag">Prediction</span></div>
+          <div class="csdm-org">
+            <span class="logo">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M3 17 L8 9 L11 13 L14 7 L17 13 L21 6" stroke="#9fb4e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="txt">
+              <span class="n">Consorci Sanitari del Maresme</span>
+              <span class="s">CSdM · cloud segur</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="card pred-card">
+          <div class="server">
+            <svg id="anchorServer" viewBox="0 0 128 150" fill="none">
+              <g stroke="#27345a" stroke-width="3" fill="#ffffff">
+                <rect x="14" y="10" width="100" height="34" rx="6"/>
+                <rect x="14" y="50" width="100" height="34" rx="6"/>
+              </g>
+              <g fill="#0080f0"><circle cx="32" cy="27" r="4.5"/><circle cx="32" cy="67" r="4.5"/></g>
+              <g stroke="#9aa3bd" stroke-width="3" stroke-linecap="round"><path d="M48 27 H96"/><path d="M48 67 H96"/></g>
+              <path d="M64 92 L100 104 V120 C100 134 84 142 64 148 C44 142 28 134 28 120 V104 Z"
+                    fill="#f3e8fb" stroke="#a24fd6" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="54" y="118" width="20" height="16" rx="3" fill="#fff" stroke="#a24fd6" stroke-width="2.6"/>
+              <path d="M57 118 v-5 a7 7 0 0 1 14 0 v5" fill="none" stroke="#a24fd6" stroke-width="2.6"/>
+            </svg>
+          </div>
+          <div class="steps">
+            <div class="step s1">
+              <span class="idx">1</span>
+              <div class="body">
+                <div class="t">Access control</div>
+                <div class="d"><b>Client authentication</b> · password &amp; certificate check</div>
+              </div>
+            </div>
+            <div class="step s2">
+              <span class="idx">2</span>
+              <div class="body">
+                <div class="t">Data processing</div>
+                <div class="d">Payload <b>received</b> · structured to make the prediction</div>
+              </div>
+            </div>
+            <div class="step s3">
+              <span class="idx">3</span>
+              <div class="body">
+                <div class="t">Risk prediction</div>
+                <div class="d">Risk <b>computed</b> · result sent back to the centre</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="trainlink">
+          <div class="col" id="anchorModel"><span class="uhead"></span><span class="dots"></span><span class="lab">model</span></div>
+        </div>
+
+        <div class="train">
+          <span class="ttag">Training</span>
+          <svg class="db" id="anchorDb" viewBox="0 0 92 92" fill="none">
+            <g stroke="#27345a" stroke-width="3.2" fill="#ffffff">
+              <ellipse cx="46" cy="20" rx="30" ry="11"/>
+              <path d="M16 20 V72 C16 78 30 83 46 83 C62 83 76 78 76 72 V20"/>
+            </g>
+            <path d="M16 38 C16 44 30 49 46 49 C62 49 76 44 76 38" stroke="#27345a" stroke-width="3.2" fill="none"/>
+            <path d="M16 56 C16 62 30 67 46 67 C62 67 76 62 76 56" stroke="#27345a" stroke-width="3.2" fill="none"/>
+            <ellipse cx="46" cy="20" rx="30" ry="11" fill="#f3e8fb" opacity=".5"/>
+          </svg>
+          <div class="dbmeta">
+            <div class="n">CSdM database</div>
+            <span class="ceim">CEIm 40/17</span>
+          </div>
+          <div class="tnote">El model s'entrena sobre la base de dades del <b>Consorci</b> i es desplega al servei de predicció.</div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Animated consultation packet -->
+    <div class="packet" id="packet"><span class="plabel" id="plabel">Model ML</span></div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="item"><span class="sw"></span>Prediction request</div>
+      <div class="item"><span class="sw res"></span>Prediction (resposta)</div>
+      <div class="item"><span class="sw data"></span>Training · base de dades</div>
+      <div class="org">
+        <span class="l"><svg viewBox="0 0 24 24" fill="none"><path d="M3 17 L8 9 L11 13 L14 7 L17 13 L21 6" stroke="#9fb4e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="nm"><b>Hospital Universitari de Mataró</b><span>Consorci Sanitari del Maresme</span></span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  var slide=document.getElementById('slide');
+  function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);slide.style.transform='scale('+s+')';}
+  window.addEventListener('resize',fit);fit();
+
+  var packet=document.getElementById('packet');
+  var result=document.getElementById('result');
+  var rword=result.querySelector('.rword'),rsub=result.querySelector('.rsub'),ricon=result.querySelector('.ricon');
+  var steps=[document.querySelector('.step.s1'),document.querySelector('.step.s2'),document.querySelector('.step.s3')];
+  var reqLine=document.getElementById('reqLine'),resLine=document.getElementById('resLine');
+  var server=document.getElementById('anchorServer');
+  var centre=document.querySelector('.hc-card .ic');
+  var monitor=document.getElementById('anchorMonitor');
+  var db=document.getElementById('anchorDb');
+  var modelArrow=document.getElementById('anchorModel');
+  var phaseLbl=document.getElementById('phaseLbl'),ppBtn=document.getElementById('ppBtn'),rpBtn=document.getElementById('rpBtn');
+  var plabel=document.getElementById('plabel');
+
+  function ctr(el){var s=slide.getBoundingClientRect(),r=el.getBoundingClientRect(),sc=s.width/1920;
+    return {x:(r.left+r.width/2-s.left)/sc,y:(r.top+r.height/2-s.top)/sc};}
+  function edge(el,side){var s=slide.getBoundingClientRect(),r=el.getBoundingClientRect(),sc=s.width/1920;
+    var x=side==='l'?r.left:r.right;return {x:(x-s.left)/sc,y:(r.top+r.height/2-s.top)/sc};}
+  function place(p){packet.style.transition='none';packet.style.transform='translate('+p.x+'px,'+p.y+'px)';void packet.offsetWidth;}
+  function move(p,dur){packet.style.transition='transform '+dur+'ms cubic-bezier(.45,.05,.55,.95)';
+    packet.style.transform='translate('+p.x+'px,'+p.y+'px)';return new Promise(function(r){setTimeout(r,dur);});}
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+  var ICON={
+    si:'<path d="M6 6 L18 18 M18 6 L6 18" stroke="#d9543f" stroke-width="3.4" stroke-linecap="round"/>',
+    no:'<path d="M4 12.5 L10 18 L20 6" stroke="#2e9e6b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+    unknown:'<path d="M9.2 9.2 a2.9 2.9 0 1 1 4 2.7 c-1 .6-1.6 1.2-1.6 2.6 M12 18 h.01" stroke="#6e6982" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+  };
+  var WORD={si:'Sí',no:'No',unknown:'Unknown'};
+  var SUB={si:'Pacient en risc',no:'Sense risc detectat',unknown:'Dades insuficients'};
+  var CLS={si:'r-si',no:'r-no',unknown:'r-unk'};
+
+  function resetResult(){result.className='result idle';rword.innerHTML='&mdash;';rsub.textContent='Esperant predicció…';ricon.innerHTML='';}
+  function showResult(o){result.className='result reveal '+CLS[o];rword.textContent=WORD[o];rsub.textContent=SUB[o];ricon.innerHTML=ICON[o];}
+  function clearSteps(){steps.forEach(function(s){s.classList.remove('lit');});}
+
+  var order=['no','si','unknown'],idx=0,playing=true,token=0;
+
+  async function modelDeploy(){
+    clearSteps();resetResult();
+    phaseLbl.textContent='Pas 1: model ML → predicció';
+    plabel.textContent='Model ML';
+    packet.className='packet model';
+    place(ctr(db));
+    await wait(70);packet.classList.add('show');
+    var svm=ctr(server);
+    await move({x:svm.x,y:svm.y-20},900);
+    server.parentElement.classList.add('lit-fig');
+    await wait(720);
+    server.parentElement.classList.remove('lit-fig');
+    packet.classList.remove('show');
+    await wait(460);
+  }
+
+  async function consult(o){
+    clearSteps();resetResult();
+    packet.className='packet req';
+    place(ctr(centre));
+    await wait(70);packet.classList.add('show');
+    phaseLbl.textContent='Enviant petició → predicció…';
+    await move(edge(reqLine,'l'),620);
+    reqLine.classList.add('hot');
+    await move(edge(reqLine,'r'),1000);
+    reqLine.classList.remove('hot');
+    var sv=ctr(server);
+    await move({x:sv.x,y:sv.y-20},600);
+    server.parentElement.classList.add('lit-fig');
+    // es queda a la figura de predicció, completant els 3 passos
+    phaseLbl.textContent='Predicció al Consorci…';
+    packet.classList.add('proc');
+    for(var i=0;i<3;i++){steps[i].classList.add('lit');await wait(780);}
+    phaseLbl.textContent='Risc calculat ✓';
+    await wait(380);
+    packet.classList.remove('proc');
+    server.parentElement.classList.remove('lit-fig');
+    // tornada: predicció → centre de salut → visualització
+    packet.className='packet res show';
+    resLine.classList.add('hot');
+    await move(edge(resLine,'r'),600);
+    await move(edge(resLine,'l'),1000);
+    resLine.classList.remove('hot');
+    phaseLbl.textContent='Retornant al centre…';
+    await move(ctr(centre),650);
+    clearSteps();
+    await move(ctr(monitor),620);
+    showResult(o);
+    phaseLbl.textContent='Resultat: '+WORD[o];
+    packet.classList.remove('show');
+    await wait(2200);
+  }
+
+  async function loop(){
+    var my=++token;
+    await modelDeploy();
+    if(!(playing&&my===token))return;
+    while(playing&&my===token){
+      await consult(order[idx%order.length]);
+      if(!(playing&&my===token))break;
+      idx++;
+      await wait(620);
+    }
+  }
+
+  ppBtn.addEventListener('click',function(){
+    playing=!playing;
+    ppBtn.innerHTML=playing?'&#10074;&#10074;':'&#9654;';
+    if(playing){phaseLbl.textContent='Consulta en curs';loop();}
+    else{phaseLbl.textContent='En pausa';}
+  });
+  rpBtn.addEventListener('click',function(){
+    idx=0;playing=true;ppBtn.innerHTML='&#10074;&#10074;';loop();
+  });
+
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){setTimeout(loop,300);});}
+  else{setTimeout(loop,400);}
+})();
+</script>
+</body>
+</html>
