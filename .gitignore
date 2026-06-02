@@ -9,6 +9,6 @@ Thumbs.db
 export/frames/
 export/*.mp4
 export/*.gif
-export/poster.png
+export/*.png
 export/*.pptx
 *.pdf

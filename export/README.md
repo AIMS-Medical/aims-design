@@ -1,4 +1,24 @@
-# Exporting the AIMS-OD slide to PowerPoint (with animation)
+# Exporting the AIMS-OD slide to PowerPoint
+
+## Static PPTX (recommended — no video, no GIF)
+
+Captures the slide at 5 key animation moments and assembles a 16:9 deck
+with one full-bleed slide per phase plus a title slide. No embedded
+media, fully editable, plays everywhere.
+
+```bash
+python -m http.server 8099 --bind 127.0.0.1 &
+node   export/snapshot.mjs                    # writes snap-1..5-*.png
+python export/build_static.py                 # writes AIMS-OD-Architecture-static.pptx
+```
+
+The 5 phases captured: **Model deploy → Prediction request → Risk
+prediction → Response → Result**. The stepper in the top-right tells
+the reader which moment each slide is showing.
+
+---
+
+## Animated PPTX (optional — video or GIF)
 
 PowerPoint can't run HTML/JS, so "keeping the animation" means one of three
 routes. All three are set up here; pick what fits.
